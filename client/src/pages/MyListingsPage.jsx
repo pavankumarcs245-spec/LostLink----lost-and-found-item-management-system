@@ -44,19 +44,34 @@ export default function MyListingsPage() {
 
   const handleDeleteReport = async (id) => {
     if (!window.confirm('Delete this report?')) return;
-    await api.delete(`/reports/${id}`);
-    loadListings();
+    setError('');
+    try {
+      await api.delete(`/reports/${id}`);
+      await loadListings();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete report.');
+    }
   };
 
   const handleMarkRecovered = async (id) => {
-    await api.patch(`/reports/${id}/status`, { status: 'recovered' });
-    loadListings();
+    setError('');
+    try {
+      await api.patch(`/reports/${id}/status`, { status: 'recovered' });
+      await loadListings();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to mark report as recovered.');
+    }
   };
 
   const handleDeleteProduct = async (id) => {
     if (!window.confirm('Delete this product listing?')) return;
-    await api.delete(`/products/${id}`);
-    loadListings();
+    setError('');
+    try {
+      await api.delete(`/products/${id}`);
+      await loadListings();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete product listing.');
+    }
   };
 
   return (

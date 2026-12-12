@@ -11,6 +11,13 @@ import { applyReportStatusTransition } from './reportController.js';
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const asString = (val, fallback = '') => (typeof val === 'string' ? val : fallback);
 
+let adminMutationQueue = Promise.resolve();
+const withAdminMutationLock = (fn) => {
+  const run = adminMutationQueue.then(fn, fn);
+  adminMutationQueue = run.catch(() => {});
+  return run;
+};
+
 export const getAdminOverview = async (_req, res, next) => {
   try {
     const [
@@ -121,47 +128,49 @@ export const updateAdminUser = async (req, res, next) => {
       return res.status(400).json({ message: 'isActive must be a boolean value.' });
     }
 
-    const target = await User.findById(req.params.id).select('-password -paymentMethods.tokenHash');
-    if (!target) {
-      return res.status(404).json({ message: 'User not found.' });
-    }
-
-    if (target._id.equals(req.user._id)) {
-      if (role !== undefined && role !== 'admin') {
-        return res.status(400).json({ message: 'You cannot demote your own admin account.' });
+    return await withAdminMutationLock(async () => {
+      const target = await User.findById(req.params.id).select('-password -paymentMethods.tokenHash');
+      if (!target) {
+        return res.status(404).json({ message: 'User not found.' });
       }
-      if (isActive === false) {
-        return res.status(400).json({ message: 'You cannot suspend your own account.' });
+
+      if (target._id.equals(req.user._id)) {
+        if (role !== undefined && role !== 'admin') {
+          return res.status(400).json({ message: 'You cannot demote your own admin account.' });
+        }
+        if (isActive === false) {
+          return res.status(400).json({ message: 'You cannot suspend your own account.' });
+        }
       }
-    }
 
-    const targetIsCurrentlyActiveAdmin = target.role === 'admin' && target.isActive !== false;
-    const wouldLoseAdminAccess =
-      targetIsCurrentlyActiveAdmin &&
-      ((role !== undefined && role !== 'admin') || isActive === false);
+      const targetIsCurrentlyActiveAdmin = target.role === 'admin' && target.isActive !== false;
+      const wouldLoseAdminAccess =
+        targetIsCurrentlyActiveAdmin &&
+        ((role !== undefined && role !== 'admin') || isActive === false);
 
-    if (wouldLoseAdminAccess) {
-      const otherActiveAdmins = await User.countDocuments({
-        role: 'admin',
-        isActive: { $ne: false },
-        _id: { $ne: target._id },
-      });
-      if (otherActiveAdmins === 0) {
-        return res.status(400).json({
-          message: 'Cannot demote or suspend the last active administrator.',
+      if (wouldLoseAdminAccess) {
+        const otherActiveAdmins = await User.countDocuments({
+          role: 'admin',
+          isActive: { $ne: false },
+          _id: { $ne: target._id },
         });
+        if (otherActiveAdmins === 0) {
+          return res.status(400).json({
+            message: 'Cannot demote or suspend the last active administrator.',
+          });
+        }
       }
-    }
 
-    if (role !== undefined) {
-      target.role = role;
-    }
-    if (isActive !== undefined) {
-      target.isActive = isActive;
-    }
+      if (role !== undefined) {
+        target.role = role;
+      }
+      if (isActive !== undefined) {
+        target.isActive = isActive;
+      }
 
-    await target.save();
-    return res.json({ message: 'User updated.', user: target });
+      await target.save();
+      return res.json({ message: 'User updated.', user: target });
+    });
   } catch (error) {
     return next(error);
   }
@@ -169,43 +178,50 @@ export const updateAdminUser = async (req, res, next) => {
 
 export const deleteAdminUser = async (req, res, next) => {
   try {
-    const target = await User.findById(req.params.id);
-    if (!target) {
-      return res.status(404).json({ message: 'User not found.' });
-    }
-    if (target._id.equals(req.user._id)) {
-      return res.status(400).json({ message: 'You cannot delete your own account.' });
-    }
-
-    if (target.role === 'admin' && target.isActive !== false) {
-      const otherActiveAdmins = await User.countDocuments({
-        role: 'admin',
-        isActive: { $ne: false },
-        _id: { $ne: target._id },
-      });
-      if (otherActiveAdmins === 0) {
-        return res.status(400).json({
-          message: 'Cannot delete the last active administrator.',
-        });
+    return await withAdminMutationLock(async () => {
+      const target = await User.findById(req.params.id);
+      if (!target) {
+        return res.status(404).json({ message: 'User not found.' });
       }
-    }
+      if (target._id.equals(req.user._id)) {
+        return res.status(400).json({ message: 'You cannot delete your own account.' });
+      }
 
-    await Promise.all([
-      Report.deleteMany({ reporter: target._id }),
-      Product.deleteMany({ seller: target._id }),
-      Cart.deleteMany({ user: target._id }),
-      Notification.deleteMany({ recipient: target._id }),
-      ContactMessage.deleteMany({ $or: [{ sender: target._id }, { recipient: target._id }] }),
-      Report.updateMany(
-        { 'claims.claimant': target._id },
-        { $pull: { claims: { claimant: target._id } } }
-      ),
-      Report.updateMany({ recoveredBy: target._id }, { $set: { recoveredBy: null } }),
-    ]);
+      if (target.role === 'admin' && target.isActive !== false) {
+        const otherActiveAdmins = await User.countDocuments({
+          role: 'admin',
+          isActive: { $ne: false },
+          _id: { $ne: target._id },
+        });
+        if (otherActiveAdmins === 0) {
+          return res.status(400).json({
+            message: 'Cannot delete the last active administrator.',
+          });
+        }
+      }
 
-    await target.deleteOne();
+      await Promise.all([
+        Report.deleteMany({ reporter: target._id }),
+        Product.deleteMany({ seller: target._id }),
+        Cart.deleteMany({ user: target._id }),
+        Notification.deleteMany({ recipient: target._id }),
+        ContactMessage.deleteMany({ $or: [{ sender: target._id }, { recipient: target._id }] }),
+        Report.updateMany(
+          { 'claims.claimant': target._id },
+          { $pull: { claims: { claimant: target._id } } }
+        ),
+        Report.updateMany({ recoveredBy: target._id }, { $set: { recoveredBy: null } }),
+      ]);
 
-    return res.json({ message: 'User and associated listings removed.' });
+      await Report.updateMany(
+        { status: 'claimed', 'claims.status': { $ne: 'pending' } },
+        { $set: { status: 'open', recoveredBy: null, recoveredAt: null } }
+      );
+
+      await target.deleteOne();
+
+      return res.json({ message: 'User and associated listings removed.' });
+    });
   } catch (error) {
     return next(error);
   }

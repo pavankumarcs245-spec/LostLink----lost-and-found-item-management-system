@@ -389,6 +389,7 @@ export const updateReport = async (req, res, next) => {
     }
     if (contactPreference !== undefined) report.contactPreference = contactPreference;
 
+    const previousStatus = report.status;
     if (status !== undefined) {
       applyReportStatusTransition(report, status, recoveryNote);
     } else if (recoveryNote !== undefined) {
@@ -405,6 +406,23 @@ export const updateReport = async (req, res, next) => {
     }
 
     await report.save();
+
+    if (status !== undefined && report.status !== previousStatus && report.claims?.length > 0) {
+      const uniqueClaimants = [
+        ...new Set(report.claims.map((c) => c.claimant?.toString()).filter(Boolean)),
+      ];
+      await Promise.all(
+        uniqueClaimants.map((claimantId) =>
+          createNotification({
+            recipient: claimantId,
+            title: `Status updated: "${report.title}"`,
+            message: `The report status was changed to "${report.status}".`,
+            type: 'status_update',
+            relatedReport: report._id,
+          })
+        )
+      );
+    }
 
     const populated = await Report.findById(report._id)
       .populate('reporter', 'name campusLocation')
