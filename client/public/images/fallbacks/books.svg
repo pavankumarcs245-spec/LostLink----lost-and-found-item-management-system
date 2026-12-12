@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F3F6FA"/>
+  <rect x="115" y="65" width="170" height="170" rx="16" fill="#FFFFFF" stroke="#DCE3EC" stroke-width="2"/>
+  <path d="M145 96C145 90.477 149.477 86 155 86H245C250.523 86 255 90.477 255 96V202C255 207.523 250.523 212 245 212H155C149.477 212 145 207.523 145 202V96Z" fill="#E8F0FE" stroke="#2874F0" stroke-width="2.5"/>
+  <path d="M164 86V212" stroke="#2874F0" stroke-width="2.5"/>
+  <rect x="180" y="112" width="56" height="34" rx="4" fill="#FFFFFF" stroke="#FB641B" stroke-width="2"/>
+  <text x="200" y="264" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" fill="#526071">Academic Books &amp; Guides</text>
+</svg>

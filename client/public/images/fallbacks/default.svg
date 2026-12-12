@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F3F6FA"/>
+  <rect x="115" y="65" width="170" height="170" rx="16" fill="#FFFFFF" stroke="#DCE3EC" stroke-width="2"/>
+  <path d="M154 118L200 94L246 118V178L200 202L154 178V118Z" fill="#E8F0FE" stroke="#2874F0" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M154 118L200 142L246 118M200 142V202" stroke="#2874F0" stroke-width="2.5"/>
+  <text x="200" y="264" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" fill="#526071">LostLink Item</text>
+</svg>

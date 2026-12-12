@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F3F6FA"/>
+  <rect x="115" y="65" width="170" height="170" rx="16" fill="#FFFFFF" stroke="#DCE3EC" stroke-width="2"/>
+  <path d="M168 96L142 118L158 138L170 128V202H230V128L242 138L258 118L232 96H216C212 104 206 108 200 108C194 108 188 104 184 96H168Z" fill="#E8F0FE" stroke="#2874F0" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="200" y="264" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" fill="#526071">Campus Apparel &amp; Clothing</text>
+</svg>

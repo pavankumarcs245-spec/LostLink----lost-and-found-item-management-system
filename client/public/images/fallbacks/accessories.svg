@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F3F6FA"/>
+  <rect x="115" y="65" width="170" height="170" rx="16" fill="#FFFFFF" stroke="#DCE3EC" stroke-width="2"/>
+  <circle cx="200" cy="148" r="36" fill="#E8F0FE" stroke="#2874F0" stroke-width="2.5"/>
+  <path d="M188 92H212V112H188V92ZM188 184H212V204H188V184Z" fill="#FFF3E0" stroke="#FB641B" stroke-width="2"/>
+  <path d="M200 132V148L212 156" stroke="#2874F0" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="200" y="264" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600" fill="#526071">Everyday Accessories</text>
+</svg>
